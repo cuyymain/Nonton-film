@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nonton Film - TMDb Integration</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* ====== CSS ANDA (sama seperti sebelumnya, tambahkan style modal) ====== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background-color: #f4f4f4;
+        }
+
+        .navbar {
+            background-color: #1e2a3a;
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            color: #fff;
+            font-size: 1.8rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #f3b33d, #f5c542);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background-color: #fff;
+            border-radius: 50px;
+            overflow: hidden;
+            width: 300px;
+            max-width: 100%;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 0.8rem 1.2rem;
+            border: none;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        .search-box button {
+            background-color: #f3b33d;
+            border: none;
+            padding: 0.8rem 1.2rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .search-box button i {
+            color: #1e2a3a;
+        }
+
+        .search-box button:hover {
+            background-color: #f5c542;
+        }
+
+        .genre-section {
+            max-width: 1200px;
+            margin: 1.5rem auto 0;
+            padding: 0 2rem;
+        }
+
+        .genre-list {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 1rem;
+            padding: 0.5rem 0 1rem;
+            scrollbar-width: thin;
+            scrollbar-color: #f3b33d #ddd;
+        }
+
+        .genre-list::-webkit-scrollbar {
+            height: 5px;
+        }
+
+        .genre-list::-webkit-scrollbar-thumb {
+            background-color: #f3b33d;
+            border-radius: 10px;
+        }
+
+        .genre-item {
+            background-color: #fff;
+            padding: 0.5rem 1.2rem;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1e2a3a;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .genre-item:hover,
+        .genre-item.active {
+            background-color: #f3b33d;
+            color: #fff;
+        }
+
+        .film-section {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .film-section h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #1e2a3a;
+            border-left: 5px solid #f3b33d;
+            padding-left: 1rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            font-size: 1.2rem;
+            color: #777;
+        }
+
+        .loading i {
+            margin-right: 0.5rem;
+            color: #f3b33d;
+        }
+
+        .film-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .film-card {
+            background-color: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .film-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0,0,0,0.2);
+        }
+
+        .film-poster {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+            background-color: #ddd;
+        }
+
+        .film-info {
+            padding: 0.8rem;
+        }
+
+        .film-title {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #1e2a3a;
+            margin-bottom: 0.3rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            height: 2.8rem;
+        }
+
+        .film-year {
+            font-size: 0.85rem;
+            color: #777;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 3rem;
+            color: #777;
+            font-size: 1.2rem;
+            grid-column: 1 / -1;
+        }
+
+        /* Modal Styling */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+        }
+
+        .modal-content {
+            background-color: #1e2a3a;
+            margin: 5% auto;
+            padding: 20px;
+            width: 80%;
+            max-width: 900px;
+            border-radius: 8px;
+            color: white;
+            position: relative;
+        }
+
+        .close-modal {
+            color: #f3b33d;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-modal:hover {
+            color: #f5c542;
+        }
+
+        .modal-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .modal-poster {
+            flex: 0 0 200px;
+        }
+
+        .modal-poster img {
+            width: 100%;
+            border-radius: 8px;
+        }
+
+        .modal-info {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .modal-info h2 {
+            color: #f3b33d;
+            margin-bottom: 10px;
+        }
+
+        #modalOverview {
+            margin: 15px 0;
+            line-height: 1.6;
+        }
+
+        .streaming-button {
+            display: inline-block;
+            background-color: #f3b33d;
+            color: #1e2a3a;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .streaming-button:hover {
+            background-color: #f5c542;
+        }
+
+        iframe {
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .nav-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .logo {
+                text-align: center;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .film-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                gap: 1rem;
+            }
+
+            .film-poster {
+                height: 190px;
+            }
+
+            .modal-content {
+                width: 95%;
+                margin: 10% auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">nonton film</div>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Cari film... (misal: avatar)">
+                <button type="submit" id="searchButton"><i class="fas fa-search"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="genre-section">
+        <div class="genre-list" id="genreList"></div>
+    </div>
+
+    <section class="film-section">
+        <h2 id="sectionTitle">Film Populer</h2>
+        <div class="film-grid" id="filmGrid">
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin"></i> Memuat film...
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal Detail Film -->
+    <div id="movieModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="modal-container">
+                <div class="modal-poster">
+                    <img id="modalPoster" src="" alt="Poster">
+                </div>
+                <div class="modal-info">
+                    <h2 id="modalTitle"></h2>
+                    <p id="modalOverview"></p>
+                    <p><strong>Rating:</strong> <span id="modalRating"></span></p>
+                    <p><strong>Rilis:</strong> <span id="modalRelease"></span></p>
+                    
+                    <div id="trailerContainer" style="margin: 20px 0;">
+                        <h3>Trailer</h3>
+                        <div id="trailerPlaceholder">Loading trailer...</div>
+                    </div>
+
+                    <div id="streamingContainer">
+                        <h3>Cara Nonton</h3>
+                        <div id="streamingOptions">
+                            <a href="#" target="_blank" class="streaming-button">Cari di JustWatch</a>
+                        </div>
+                        <p style="font-size: 0.8rem; margin-top: 10px;">* Tautan ke JustWatch akan menunjukkan tempat streaming legal.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== KONFIGURASI API ====================
+        const TMDB_API_KEY = 'YOUR_TMDB_API_KEY'; // GANTI DENGAN API KEY ANDA
+        const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+        const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500';
+
+        // State
+        let currentGenre = null; // null berarti semua genre (populer)
+        let currentSearchQuery = '';
+        let allGenres = [];
+
+        // DOM Elements
+        const filmGrid = document.getElementById('filmGrid');
+        const searchInput = document.getElementById('searchInput');
+        const searchButton = document.getElementById('searchButton');
+        const genreList = document.getElementById('genreList');
+        const sectionTitle = document.getElementById('sectionTitle');
+        const modal = document.getElementById('movieModal');
+        const closeModal = document.querySelector('.close-modal');
+
+        // ==================== FUNGSI UTAMA ====================
+        // Ambil genre dari TMDb
+        async function fetchGenres() {
+            try {
+                const response = await fetch(`${TMDB_BASE_URL}/genre/movie/list?api_key=${TMDB_API_KEY}&language=id-ID`);
+                const data = await response.json();
+                allGenres = data.genres;
+                renderGenres();
+            } catch (error) {
+                console.error('Gagal mengambil genre:', error);
+                // Fallback manual
+                allGenres = [
+                    { id: 28, name: 'Aksi' },
+                    { id: 35, name: 'Komedi' },
+                    { id: 18, name: 'Drama' },
+                    { id: 27, name: 'Horor' },
+                    { id: 10749, name: 'Romantis' },
+                    { id: 53, name: 'Thriller' },
+                    { id: 16, name: 'Animasi' },
+                    { id: 12, name: 'Petualangan' }
+                ];
+                renderGenres();
+            }
+        }
+
+        // Render genre di navbar
+        function renderGenres() {
+            genreList.innerHTML = '';
+            // Tambahkan opsi "Semua"
+            const allItem = document.createElement('span');
+            allItem.className = `genre-item ${currentGenre === null ? 'active' : ''}`;
+            allItem.textContent = 'Semua';
+            allItem.addEventListener('click', () => {
+                currentGenre = null;
+                renderGenres();
+                fetchPopularMovies();
+            });
+            genreList.appendChild(allItem);
+
+            // Tambahkan genre dari API
+            allGenres.forEach(genre => {
+                const item = document.createElement('span');
+                item.className = `genre-item ${currentGenre === genre.id ? 'active' : ''}`;
+                item.textContent = genre.name;
+                item.addEventListener('click', () => {
+                    currentGenre = genre.id;
+                    renderGenres();
+                    fetchMoviesByGenre(genre.id, genre.name);
+                });
+                genreList.appendChild(item);
+            });
+        }
+
+        // Ambil film populer
+        async function fetchPopularMovies() {
+            showLoading();
+            try {
+                const response = await fetch(`${TMDB_BASE_URL}/movie/popular?api_key=${TMDB_API_KEY}&language=id-ID&page=1`);
+                const data = await response.json();
+                renderMovies(data.results);
+                sectionTitle.textContent = 'Film Populer';
+            } catch (error) {
+                console.error(error);
+                filmGrid.innerHTML = '<div class="no-results">Gagal memuat film. Periksa koneksi atau API key.</div>';
+            }
+        }
+
+        // Ambil film berdasarkan genre
+        async function fetchMoviesByGenre(genreId, genreName) {
+            showLoading();
+            try {
+                const response = await fetch(`${TMDB_BASE_URL}/discover/movie?api_key=${TMDB_API_KEY}&language=id-ID&with_genres=${genreId}&sort_by=popularity.desc&page=1`);
+                const data = await response.json();
+                renderMovies(data.results);
+                sectionTitle.textContent = `Film ${genreName}`;
+            } catch (error) {
+                console.error(error);
+                filmGrid.innerHTML = '<div class="no-results">Gagal memuat film.</div>';
+            }
+        }
+
+        // Cari film berdasarkan query
+        async function searchMovies(query) {
+            if (!query.trim()) {
+                fetchPopularMovies();
+                return;
+            }
+            showLoading();
+            try {
+                const response = await fetch(`${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&language=id-ID&query=${encodeURIComponent(query)}&page=1`);
+                const data = await response.json();
+                renderMovies(data.results);
+                sectionTitle.textContent = `Hasil pencarian: "${query}"`;
+            } catch (error) {
+                console.error(error);
+                filmGrid.innerHTML = '<div class="no-results">Gagal mencari film.</div>';
+            }
+        }
+
+        // Tampilkan film di grid
+        function renderMovies(movies) {
+            if (!movies || movies.length === 0) {
+                filmGrid.innerHTML = '<div class="no-results">Tidak ada film ditemukan.</div>';
+                return;
+            }
+
+            filmGrid.innerHTML = '';
+            movies.forEach(movie => {
+                const card = document.createElement('div');
+                card.className = 'film-card';
+                card.dataset.id = movie.id;
+
+                const posterPath = movie.poster_path 
+                    ? `${TMDB_IMAGE_BASE}${movie.poster_path}` 
+                    : 'https://via.placeholder.com/200x300/1e2a3a/f3b33d?text=No+Poster';
+                const title = movie.title;
+                const year = movie.release_date ? movie.release_date.split('-')[0] : 'N/A';
+
+                card.innerHTML = `
+                    <img src="${posterPath}" alt="${title}" class="film-poster" loading="lazy">
+                    <div class="film-info">
+                        <div class="film-title">${title}</div>
+                        <div class="film-year">${year}</div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => showMovieDetail(movie.id));
+                filmGrid.appendChild(card);
+            });
+        }
+
+        // Tampilkan detail film di modal
+        async function showMovieDetail(movieId) {
+            modal.style.display = 'block';
+            document.getElementById('trailerPlaceholder').innerHTML = 'Loading trailer...';
+            document.getElementById('streamingOptions').innerHTML = 'Loading...';
+
+            try {
+                // Ambil detail film + video
+                const response = await fetch(`${TMDB_BASE_URL}/movie/${movieId}?api_key=${TMDB_API_KEY}&language=id-ID&append_to_response=videos`);
+                const movie = await response.json();
+
+                // Isi data
+                document.getElementById('modalPoster').src = movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : 'https://via.placeholder.com/200x300/1e2a3a/f3b33d?text=No+Poster';
+                document.getElementById('modalTitle').textContent = movie.title;
+                document.getElementById('modalOverview').textContent = movie.overview || 'Sinopsis tidak tersedia.';
+                document.getElementById('modalRating').textContent = movie.vote_average ? `${movie.vote_average}/10` : 'N/A';
+                document.getElementById('modalRelease').textContent = movie.release_date || 'N/A';
+
+                // Trailer
+                const trailer = movie.videos?.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
+                if (trailer) {
+                    document.getElementById('trailerPlaceholder').innerHTML = `
+                        <iframe width="100%" height="250" src="https://www.youtube.com/embed/${trailer.key}" frameborder="0" allowfullscreen></iframe>
+                    `;
+                } else {
+                    document.getElementById('trailerPlaceholder').innerHTML = '<p>Trailer tidak tersedia.</p>';
+                }
+
+                // Tautan ke JustWatch untuk mencari tempat streaming
+                const justwatchUrl = `https://www.justwatch.com/id/cari?q=${encodeURIComponent(movie.title)}`;
+                document.getElementById('streamingOptions').innerHTML = `
+                    <a href="${justwatchUrl}" target="_blank" class="streaming-button">Cari di JustWatch</a>
+                `;
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById('trailerPlaceholder').innerHTML = '<p>Gagal memuat detail film.</p>';
+                document.getElementById('streamingOptions').innerHTML = '<p>Gagal memuat.</p>';
+            }
+        }
+
+        function showLoading() {
+            filmGrid.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Memuat film...</div>';
+        }
+
+        // Event listeners
+        searchButton.addEventListener('click', () => {
+            const query = searchInput.value.trim();
+            currentSearchQuery = query;
+            // Reset genre ke null (semua) saat mencari
+            currentGenre = null;
+            renderGenres();
+            searchMovies(query);
+        });
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+
+        closeModal.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+
+        window.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+
+        // Inisialisasi
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchGenres();
+            fetchPopularMovies();
+        });
+    </script>
+</body>
+</html>
